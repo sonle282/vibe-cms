@@ -207,6 +207,13 @@ const patterns: Array<[RegExp, string]> = [
   [/^Review the changes to (.+) before publishing\.$/, "Xem lại thay đổi ở $1 trước khi đăng."],
   [/^(.+) was sent to the website\. It updates in a few minutes\.$/, "Đã gửi $1 lên web. Vài phút nữa web sẽ cập nhật."],
   [/^(.+) were sent to the website\. It updates in a few minutes\.$/, "Đã gửi $1 lên web. Vài phút nữa web sẽ cập nhật."],
+  // A picture of another shape than its place.
+  [/^This looks like the computer picture\. Put the phone picture here\. Best size: (.+)\.$/, "Đây có vẻ là ảnh máy tính. Chỗ này dành cho ảnh điện thoại. Cỡ đẹp nhất: $1."],
+  [/^This looks like the phone picture\. Put the computer picture here\. Best size: (.+)\.$/, "Đây có vẻ là ảnh điện thoại. Chỗ này dành cho ảnh máy tính. Cỡ đẹp nhất: $1."],
+  [/^This picture is too wide for this place\. It shows whole, with empty space above and below it\. Best size: (.+)\.$/, "Ảnh này hơi ngang so với chỗ đặt. Ảnh vẫn hiện đủ, nhưng phía trên và dưới có khoảng trống. Cỡ đẹp nhất: $1."],
+  [/^This picture is too tall for this place\. It shows whole, with empty space on its left and right\. Best size: (.+)\.$/, "Ảnh này hơi cao so với chỗ đặt. Ảnh vẫn hiện đủ, nhưng hai bên có khoảng trống. Cỡ đẹp nhất: $1."],
+  [/^This picture is too wide for this place, so its left and right sides will be cut\. Best size: (.+)\.$/, "Ảnh này hơi ngang so với chỗ đặt nên hai bên sẽ bị cắt. Cỡ đẹp nhất: $1."],
+  [/^This picture is too tall for this place, so its top and bottom will be cut\. Best size: (.+)\.$/, "Ảnh này hơi cao so với chỗ đặt nên phía trên và dưới sẽ bị cắt. Cỡ đẹp nhất: $1."],
   // Start, drafts, review.
   [/^Hello, (.+)$/, "Chào $1"],
   [/^Publishes by itself on (.+)\.$/, "Sẽ tự đăng lúc $1."],

@@ -453,6 +453,9 @@ export const createForm = (options: FormOptions): Form => {
     };
     const start = read();
     const pick = options.pickImage;
+    // With the phone version in a sibling, that field says its own shape and what its empty slot means.
+    const phoneField = siblingPath ? fieldAt(options.fields, siblingPath)?.field : undefined;
+    const phoneImage = phoneField?.type === "image" ? phoneField : undefined;
     const card = createImageCard({
       doc, label, key: pathText(path), disabled,
       mobile: Boolean(field.mobile) || (isRecord(start) && typeof start.mobile === "string"),
@@ -465,6 +468,8 @@ export const createForm = (options: FormOptions): Form => {
       ...(options.adjustImage ? { adjust: options.adjustImage, canAdjust: options.canAdjust } : {}),
       ...(options.imageInfo ? { info: options.imageInfo } : {}),
       ...(setMain ? { setMain } : {}),
+      shapes: { ...(field.shape ? { desktop: field.shape } : {}), ...(phoneImage?.shape ? { mobile: phoneImage.shape } : {}) },
+      emptyNotes: { ...(field.emptyNote ? { desktop: field.emptyNote } : {}), ...(phoneImage?.emptyNote ? { mobile: phoneImage.emptyNote } : {}) },
       ...(options.notify ? { notify: options.notify } : {}),
     });
     const record = isRecord(start) ? start : {};

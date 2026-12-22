@@ -46,7 +46,13 @@ export const checkRecord = (ctx: Ctx, record: Record<string, unknown>, tree: Tre
       if (value === undefined) continue;
       if (!isRecord(value)) add(ctx.errors, at(path, key), `expected an object, got ${describe(value)}`);
       else checkRecord(ctx, value, node, at(path, key));
-    } else checkValue(ctx, node, value, at(path, key));
+    } else {
+      checkValue(ctx, node, value, at(path, key));
+      // f.image({ either: true, mobile: "<key>" }): one picture is enough; with none the site has nothing to show.
+      const phone = node.type === "image" && node.either && typeof node.mobile === "string" ? record[node.mobile] : null;
+      const without = (picture: unknown) => empty(picture) || (isRecord(picture) && empty(picture.src));
+      if (phone !== null && without(value) && without(phone)) add(ctx.errors, at(path, key), "has no picture yet: choose one for computers, for phones, or both");
+    }
   }
   for (const key of Object.keys(record)) if (!tree.has(key) && !system.includes(key)) add(ctx.warnings, at(path, key), "is not in cms.config (editors will not see it)", "declare a field for it, or ignore if the site sets it in code");
 };
