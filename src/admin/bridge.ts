@@ -228,12 +228,36 @@ export const attachBridge = (options: BridgeOptions): Bridge => {
     } catch { return undefined; }
   };
 
-  const setImage = (element: Element, raw: unknown) => {
+  // The phone version of an image field (f.image({ mobile })) goes to the <picture>'s <source>; the desktop one to the
+  // <img>. Before 0.35.1 every <source> got the desktop image, so the Mobile preview showed the desktop picture and a
+  // changed phone image never showed (Mr Spa, 22/12). With only a phone image, the <img> shows it.
+  const setImage = (element: Element, raw: unknown, mobileRaw?: unknown) => {
     const image = (element.tagName === "IMG" ? element : element.querySelector("img")) as HTMLImageElement | null;
     if (!image) return;
     const src = safeUrl(typeof raw === "string" ? raw : isRecord(raw) ? raw.src : undefined, "src");
-    if (src) { image.setAttribute("src", src); if (image.hasAttribute("srcset")) image.setAttribute("srcset", src); for (const source of image.parentElement?.tagName === "PICTURE" ? image.parentElement.querySelectorAll("source") : []) source.setAttribute("srcset", src); }
+    const mobile = safeUrl(typeof mobileRaw === "string" ? mobileRaw : isRecord(mobileRaw) ? mobileRaw.src : undefined, "src");
+    const shown = src ?? mobile;
+    if (shown) {
+      image.setAttribute("src", shown);
+      if (image.hasAttribute("srcset")) image.setAttribute("srcset", shown);
+      for (const source of image.parentElement?.tagName === "PICTURE" ? image.parentElement.querySelectorAll("source") : []) source.setAttribute("srcset", mobile && source.hasAttribute("media") ? mobile : shown);
+    }
     if (isRecord(raw) && typeof raw.alt === "string") image.setAttribute("alt", raw.alt);
+  };
+
+  /** The value of an image field's phone version: its sibling key (mobile: "mobileImage") or its own { mobile }. */
+  const mobileOf = (field: Field, path: Path, raw: unknown) => {
+    if (field.type !== "image") return undefined;
+    if (typeof field.mobile === "string") return getAt(value, [...path.slice(0, -1), field.mobile]);
+    if (field.mobile === true && isRecord(raw)) return raw.mobile;
+    return undefined;
+  };
+
+  /** The image path whose phone version is at `changed` (a sibling key), so editing the phone image redraws it. */
+  const pairedWith = (bindingPath: Path, changed: Path) => {
+    const found = fieldAt(options.fields, bindingPath);
+    if (!found || found.rest.length || found.field.type !== "image" || typeof found.field.mobile !== "string") return false;
+    return related([...bindingPath.slice(0, -1), found.field.mobile], changed);
   };
 
   const setRich = (element: Element, html: string) => {
@@ -260,7 +284,7 @@ export const attachBridge = (options: BridgeOptions): Bridge => {
     // P21: a data-cms-bind on a whole list (Mr Spa's carousels, paragraphs) shows where the list is; its items are not
     // redrawn from it.
     if (field?.type === "list" && !found?.rest.length && element.hasAttribute(ALIAS_OWNER)) return;
-    if (field?.type === "image" && !found?.rest.length) { setImage(element, raw); return; }
+    if (field?.type === "image" && !found?.rest.length) { setImage(element, raw, mobileOf(field, path, raw)); return; }
     if (field?.type === "image" && found?.rest[0] === "alt") { const image = element.tagName === "IMG" ? element : element.querySelector("img"); image?.setAttribute("alt", typeof raw === "string" ? raw : ""); return; }
     // M4: a link is never shown as text — on an <a> it is the address.
     if (field?.type === "link") { const href = safeUrl(raw, "href"); if (href && element.tagName === "A") element.setAttribute("href", href); return; }
@@ -316,7 +340,7 @@ export const attachBridge = (options: BridgeOptions): Bridge => {
   const applyAll = (changed?: Path) => {
     const start = now();
     if (changed) syncLists(changed);
-    for (const binding of bindings) if (!changed || related(binding.path, changed)) apply(binding);
+    for (const binding of bindings) if (!changed || related(binding.path, changed) || (binding.attribute === "data-cms-field" && pairedWith(binding.path, changed))) apply(binding);
     const took = now() - start;
     stats.updates += 1; stats.lastMs = took; stats.maxMs = Math.max(stats.maxMs, took);
     place();

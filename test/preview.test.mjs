@@ -187,6 +187,28 @@ test("a Markdown body is shown as HTML (the converter loads when needed), cleane
   assert.equal(loads, 1);
 });
 
+test("an image with a phone version: the phone image goes to the <picture>'s <source>, the desktop one to the <img>", () => {
+  const window = new Window({ url: "http://localhost/" });
+  window.document.body.innerHTML = '<section data-cms-list="home.hero.slides">'
+    + '<picture data-cms-item-index="0"><source media="(max-width: 900px)" srcset="/a-phone.webp"><img data-cms-field="image" data-cms-field-alt="alt" src="/a.webp" alt="A"></picture>'
+    + '</section>';
+  const slide = { type: "object", label: "Banner", fields: { image: { type: "image", label: "Banner", mobile: "mobileImage" }, mobileImage: { type: "image", label: "Phone banner" }, alt: { type: "text", label: "Alt" } } };
+  const fields = { hero: { type: "object", label: "Hero", fields: { slides: { type: "list", label: "Banners", of: slide } } } };
+  const value = (desktop, phone) => ({ hero: { slides: [{ image: desktop, mobileImage: phone, alt: "A" }] } });
+  const bridge = attachBridge({ frame: window, doc: window.document, owner: "file:home", value: value("/a.webp", "/a-phone.webp"), fields, describe: () => "", onSelect: () => {} });
+  const source = () => window.document.querySelector("source").getAttribute("srcset");
+  const img = () => window.document.querySelector("img").getAttribute("src");
+  bridge.update(value("/b.webp", "/a-phone.webp"), ["hero", "slides", 0, "image"]);
+  assert.equal(img(), "/b.webp");
+  assert.equal(source(), "/a-phone.webp", "a new desktop image leaves the phone image alone");
+  bridge.update(value("/b.webp", "/b-phone.webp"), ["hero", "slides", 0, "mobileImage"]);
+  assert.equal(source(), "/b-phone.webp", "a new phone image shows at phone size");
+  assert.equal(img(), "/b.webp");
+  bridge.update(value("", "/c-phone.webp"), ["hero", "slides", 0, "image"]);
+  assert.equal(img(), "/c-phone.webp", "only a phone image: the <img> shows it");
+  bridge.detach();
+});
+
 test("the pane's address: the record's own page from its fields, with cmsPreview=1", () => {
   assert.equal(previewUrl("/blog/{slug}/", { slug: "welcome" }), "/blog/welcome/");
   assert.equal(previewUrl("/blog/{slug}/", { slug: "a b/c" }), "/blog/a%20b%2Fc/");
