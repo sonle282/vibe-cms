@@ -9,7 +9,7 @@
  * "Image replaced" / "Image added" with Undo.
  */
 import { clear, h, icon } from "./dom.js";
-import { cardBytes, imageDetails, imageFileProblem, imageName, middleTruncate, type LibraryImage } from "./media.js";
+import { cardBytes, imageDetails, imageFileProblem, imageName, middleTruncate, shapeNote, type LibraryImage } from "./media.js";
 
 export type ImageSlot = "desktop" | "mobile";
 export type PickRequest = { current: string; label: string; select?: LibraryImage };
@@ -40,6 +40,10 @@ export type ImageCardOptions = {
   notify?: (text: string, action?: { label: string; run: () => void }) => void;
   /** M16: the version shown changed (the Mr Spa CMS swaps the help under the card). */
   onSlot?: (slot: ImageSlot) => void;
+  /** The shape of the place each version goes to (f.image({ shape })): a picture of another shape gets a note. */
+  shapes?: Partial<Record<ImageSlot, { width: number; height: number; cut?: boolean }>>;
+  /** What an empty slot means (f.image({ emptyNote })). */
+  emptyNotes?: Partial<Record<ImageSlot, string>>;
 };
 export type ImageCard = { element: HTMLElement; refresh(): void };
 
@@ -142,13 +146,20 @@ export const createImageCard = (options: ImageCardOptions): ImageCard => {
     if (canDrop()) frame.append(h(doc, "span", { class: "vc-image-drop-hint", "aria-hidden": "true" }, src ? "Drop to replace" : "Drop to add"));
     progressCard = busy ? h(doc, "span", { class: "vc-image-progress", role: "progressbar", "aria-label": `Uploading ${name}`, "aria-valuemin": "0", "aria-valuemax": "100" }, h(doc, "span", { class: "vc-image-progress-text" }), h(doc, "span", { class: "vc-image-progress-bar" })) : undefined;
     if (progressCard) frame.append(progressCard);
+    const shapeLine = h(doc, "p", { class: "vc-image-shape-note", role: "status", hidden: true });
     if (src) {
       const known = options.info?.(src);
+      const checkShape = (width?: number, height?: number) => {
+        const note = shapeNote({ width, height }, options.shapes?.[slot], options.mobile ? options.shapes?.[slot === "mobile" ? "desktop" : "mobile"] : undefined, slot);
+        shapeLine.textContent = note ?? ""; shapeLine.hidden = !note;
+      };
+      checkShape(known?.width, known?.height);
       const picture = h(doc, "img", { src, alt: "", loading: "lazy", draggable: "false" });
       const details = h(doc, "span", { class: "vc-image-details" }, imageDetails(known?.width, known?.height, known?.bytes ? cardBytes(known.bytes) : undefined));
       if (known?.width && known.height) frame.style.aspectRatio = `${known.width} / ${known.height}`;
       picture.addEventListener("load", () => {
         if (!picture.naturalWidth) return;
+        if (!known?.width) checkShape(picture.naturalWidth, picture.naturalHeight);
         if (!known?.width) frame.style.aspectRatio = `${picture.naturalWidth} / ${picture.naturalHeight}`;
         if (!known?.width) details.textContent = imageDetails(picture.naturalWidth, picture.naturalHeight, known?.bytes ? cardBytes(known.bytes) : undefined);
         details.hidden = !details.textContent;
@@ -186,13 +197,14 @@ export const createImageCard = (options: ImageCardOptions): ImageCard => {
         h(doc, "div", { class: "vc-image-meta" },
           h(doc, "span", { class: "vc-image-name", title: file }, middleTruncate(file, 22)), details,
           canPick() ? h(doc, "button", { type: "button", class: "vc-image-replace", "aria-label": `Replace ${name}`, disabled: busy, onclick: () => choose() }, "Replace") : null),
-        menu);
+        shapeLine, menu);
     } else {
+      const emptyNote = options.emptyNotes?.[slot] ?? (slot === "mobile" ? NO_MOBILE : undefined);
       const noteId = `vc-image-note-${Math.random().toString(36).slice(2, 8)}`;
-      frame.append(h(doc, "button", { type: "button", class: "vc-image-empty", "aria-label": `Choose ${name}`, disabled: !canPick() || busy, ...(slot === "mobile" ? { "aria-describedby": noteId } : {}), onclick: () => choose() },
+      frame.append(h(doc, "button", { type: "button", class: "vc-image-empty", "aria-label": `Choose ${name}`, disabled: !canPick() || busy, ...(emptyNote ? { "aria-describedby": noteId } : {}), onclick: () => choose() },
         h(doc, "span", { class: "vc-image-icon", "aria-hidden": "true" }, iconOf()),
         h(doc, "span", { class: "vc-image-empty-text" }, "Choose image"),
-        slot === "mobile" ? h(doc, "span", { class: "vc-image-empty-note", id: noteId }, NO_MOBILE) : null));
+        emptyNote ? h(doc, "span", { class: "vc-image-empty-note", id: noteId }, emptyNote) : null));
       root.append(frame);
       menu = undefined; more = undefined;
     }

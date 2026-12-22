@@ -42,7 +42,7 @@ const BASE_OPTIONS = ["type", "label", "help", "required", "locked", "bind", "sa
 const FIELD_OPTIONS: Record<string, string[]> = {
   text: ["maxLength", "multiline", "pattern", "patternHint", "tokens", "from", "format", "options"],
   richText: ["allow"],
-  image: ["alt", "mobile", "caption"],
+  image: ["alt", "mobile", "caption", "shape", "emptyNote", "either"],
   select: ["options"],
   hours: [],
   object: ["fields", "flat"],
@@ -149,6 +149,13 @@ export const checkField = (context: Context, field: unknown, at: string, depth: 
       break;
     case "image":
       checkBoolean(context, field, "alt", at);
+      checkBoolean(context, field, "either", at);
+      if (field.either === true && typeof field.mobile !== "string") err(context, `${at}.either`, "needs the phone version in a field next to it", 'e.g. mobile: "mobileImage"');
+      if (field.emptyNote !== undefined && !filled(field.emptyNote)) err(context, `${at}.emptyNote`, `must be non-empty text (got ${show(field.emptyNote)})`);
+      if (field.shape !== undefined) {
+        const size = field.shape;
+        if (!isRecord(size) || ![size.width, size.height].every((side) => typeof side === "number" && Number.isFinite(side) && side > 0) || (size.cut !== undefined && typeof size.cut !== "boolean")) err(context, `${at}.shape`, `must be the best size for the place (got ${show(size)})`, "e.g. shape: { width: 2560, height: 1280 }");
+      }
       // M16: a key = the phone version is the sibling image field of that name (checked with its siblings).
       if (field.mobile !== undefined && typeof field.mobile !== "boolean" && !(typeof field.mobile === "string" && /^[A-Za-z_$][\w$-]*$/.test(field.mobile))) err(context, `${at}.mobile`, `must be true / false or the key of the phone version (got ${show(field.mobile)})`, 'e.g. mobile: "mobileImage"');
       break;

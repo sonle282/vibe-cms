@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Window } from "happy-dom";
 import { f } from "../dist/index.js";
-import { cardBytes, createForm, imageFileProblem, middleTruncate, sheetBytes } from "../dist/admin/index.js";
+import { cardBytes, createForm, imageFileProblem, middleTruncate, shapeNote, sheetBytes } from "../dist/admin/index.js";
+import { checkRecordValues } from "../dist/check/values.js";
 import { imagesOfRecord } from "../dist/media/usage.js";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -92,4 +93,47 @@ test("card: a required image has no Remove; in a list of images, Set as main mov
   assert.deepEqual(gallery.form.value().photos, ["/a.jpg", "/b.jpg"]);
   gallery.$('[data-path="photos[0]"] .vc-image-more').click();
   assert.ok(![...gallery.$('[data-path="photos[0]"]').querySelectorAll(".vc-image-menu-item")].some((item) => item.textContent === "Set as main"), "the first is already the main one");
+});
+
+const wide = { width: 2560, height: 1280 };
+const tall = { width: 1080, height: 1920 };
+
+test("shape: a picture that fits says nothing; another shape says what visitors see; the two pictures mixed up", () => {
+  assert.equal(shapeNote({ width: 1774, height: 887 }, wide), undefined);
+  assert.equal(shapeNote({ width: 941, height: 1671 }, tall, wide, "mobile"), undefined, "Mr Spa's phone banners");
+  assert.equal(shapeNote({ width: 800, height: 600 }, undefined), undefined);
+  assert.equal(shapeNote({}, wide), undefined);
+  assert.equal(shapeNote({ width: 1000, height: 1000 }, wide), "This picture is too tall for this place. It shows whole, with empty space on its left and right. Best size: 2560 × 1280.");
+  assert.equal(shapeNote({ width: 3000, height: 1000 }, wide), "This picture is too wide for this place. It shows whole, with empty space above and below it. Best size: 2560 × 1280.");
+  assert.equal(shapeNote({ width: 1000, height: 1000 }, { ...wide, cut: true }), "This picture is too tall for this place, so its top and bottom will be cut. Best size: 2560 × 1280.");
+  assert.equal(shapeNote({ width: 1774, height: 887 }, tall, wide, "mobile"), "This looks like the computer picture. Put the phone picture here. Best size: 1080 × 1920.");
+  assert.equal(shapeNote({ width: 941, height: 1671 }, wide, tall), "This looks like the phone picture. Put the computer picture here. Best size: 2560 × 1280.");
+});
+
+const banner = { image: f.image({ label: "Banner", mobile: "phone", either: true, shape: wide, emptyNote: "Phones only" }), phone: f.image({ label: "Phone banner", shape: tall, emptyNote: "Computers only" }) };
+
+test("card: the note follows the version shown and the picture chosen; an empty slot says what it means", () => {
+  const sizes = { "/wide.webp": wide, "/square.webp": { width: 900, height: 900 } };
+  let next = "/square.webp";
+  const c = card(banner, { image: "/wide.webp", phone: "/wide.webp" }, { imageInfo: (src) => sizes[src], pickImage: (current, done) => done({ src: next }) });
+  const note = () => { const line = c.$(".vc-image-shape-note"); return line && !line.hidden ? line.textContent : ""; };
+  assert.equal(note(), "");
+  c.$('[data-device="mobile"]').click();
+  assert.match(note(), /^This looks like the computer picture\./);
+  c.$('[data-device="desktop"]').click();
+  c.$(".vc-image-replace").click();
+  assert.match(note(), /^This picture is too tall/);
+  next = "/wide.webp";
+  c.$(".vc-image-replace").click();
+  assert.equal(note(), "", "the right picture: the note goes");
+  const empty = card(banner, { phone: "/p.webp" }, { pickImage: () => {} });
+  assert.equal(empty.$(".vc-image-empty-note").textContent, "Phones only");
+});
+
+test("either: one of the two pictures is enough, none stops the save", () => {
+  const errors = (record) => checkRecordValues({ fields: banner, record }).errors.map((error) => `${error.path}: ${error.message}`);
+  assert.deepEqual(errors({ image: "/a.webp" }), []);
+  assert.deepEqual(errors({ image: "", phone: "/p.webp" }), []);
+  assert.deepEqual(errors({ image: "", phone: "" }), ["image: has no picture yet: choose one for computers, for phones, or both"]);
+  assert.equal(errors({}).length, 1);
 });

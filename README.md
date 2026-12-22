@@ -386,6 +386,16 @@ image: f.image({ label: "Hero image", help: "Choose the desktop hero image.", mo
 mobileImage: f.image({ label: "Mobile hero image", help: "Choose the phone-sized hero image." }),
 ```
 
+`shape` = the best size for the place a picture goes to. A picture of another shape gets a note under the card in plain
+words (too tall / too wide, what visitors see, the best size; "This looks like the computer picture" when the two are
+mixed up); it can still be used. `cut: true` when the site fills the place and cuts the rest. `emptyNote` = what an empty
+slot means for visitors; `either: true` = one of the two pictures is enough, but none stops the save.
+
+```ts
+image: f.image({ label: "Banner", mobile: "mobileImage", either: true, shape: { width: 2560, height: 1280 }, emptyNote: "No picture: this banner shows on phones only" }),
+mobileImage: f.image({ label: "Banner on phones", shape: { width: 1080, height: 1920 }, emptyNote: "No picture: this banner shows on computers only" }),
+```
+
 ## Menus, prices, a field that copies another (M13)
 
 ```ts

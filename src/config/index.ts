@@ -60,8 +60,14 @@ export type RichTextField = Base & { type: "richText"; allow?: readonly string[]
  * `mobile`: the image has a phone version, on the same card (Desktop | Mobile) — `true`: kept in the value
  * ({ src, mobile }); a key (M16): kept in that sibling image field of the same object (Mr Spa: image + mobileImage), which
  * is then not shown on its own.
+ * `shape`: the shape of the place the image goes to, as the best size for it ({ width: 2560, height: 1280 }). A picture
+ * of another shape gets a note in plain words under the card; it can still be used. The note says bands show around it;
+ * `cut: true` = the site fills the place, so it says what is cut. On a phone version kept in a sibling, set it there.
+ * `emptyNote`: what an empty slot means for visitors ("No picture: this banner shows on phones only").
+ * `either` (with `mobile: "<key>"`): one of the two pictures is enough, but without both the content cannot be saved.
  */
-export type ImageField = Base & { type: "image"; alt?: boolean; mobile?: boolean | string; caption?: boolean };
+export type ImageShape = { width: number; height: number; cut?: boolean };
+export type ImageField = Base & { type: "image"; alt?: boolean; mobile?: boolean | string; caption?: boolean; shape?: ImageShape; emptyNote?: string; either?: boolean };
 export type SelectField = Base & { type: "select"; options: readonly string[] };
 /** Content: [{ days: [1, 2, 3, 4, 5], label?, open: "09:00", close: "19:00" }, { days: [0], closed: true }] (0 = Sunday). */
 export type HoursField = Base & { type: "hours" };

@@ -3,6 +3,20 @@
 Semver: patch = fixes; minor = new features, no change to a site's config or data; major = a new `configVersion` or a
 migration that is not automatic. Each entry says what a site has to do.
 
+## 0.36.0 — 2026-12-22 (a picture of the wrong shape says so)
+
+**Image shapes.** Site action: none; to use it, add `shape` to the image fields whose place has a fixed shape. New
+options of `f.image`:
+- `shape: { width, height, cut? }` — the best size for the place. A picture of another shape (more than 4% off) gets a
+  note under the card in plain words: too tall / too wide, what visitors see (empty space around it, or with `cut: true`
+  what is cut), the best size; "This looks like the computer picture" when the desktop and phone pictures are mixed up.
+  The picture can still be used.
+- `emptyNote` — what an empty slot means for visitors, instead of "No mobile image — the desktop image is used".
+- `either: true` (with `mobile: "<key>"`) — one of the two pictures is enough; with none, the content cannot be saved or
+  published, instead of failing the website's build later.
+- Installing the package keeps a site's packages as they are again: `hast-util-to-mdast` is held below 10.1.4, which
+  needs a newer `unist-util-visit` than sites have in their lockfile.
+
 ## 0.35.1 — 2026-12-22 (the phone preview shows the phone image)
 
 **Fix.** Site action: none (update the package). In the preview, an image field with a phone version

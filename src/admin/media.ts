@@ -115,6 +115,21 @@ export const middleTruncate = (name: string, max: number) => {
 /** The name people see for an image: its own name, else the last part of its address. */
 export const imageName = (src: string, name?: string) => name || (src.startsWith("data:") ? "Embedded image" : decodeURIComponent(src.split(/[?#]/)[0].split("/").pop() || src));
 /** "1920 × 1280 · 194 KB" — each part when it is known. */
+/**
+ * A picture whose shape does not fit its place, in plain words (undefined = it fits, or nothing to say). 4% off is not
+ * seen. `other` = the shape of the slot beside it: a computer picture put in the phone slot is the usual mix-up.
+ */
+export const shapeNote = (picture: { width?: number; height?: number }, shape?: { width: number; height: number; cut?: boolean }, other?: { width: number; height: number }, slot: "desktop" | "mobile" = "desktop") => {
+  if (!shape || !picture.width || !picture.height) return undefined;
+  const ratio = picture.width / picture.height;
+  const near = (to: { width: number; height: number }) => Math.abs(ratio / (to.width / to.height) - 1) <= 0.04;
+  if (near(shape)) return undefined;
+  const best = `Best size: ${shape.width} × ${shape.height}.`;
+  if (other && near(other)) return slot === "mobile" ? `This looks like the computer picture. Put the phone picture here. ${best}` : `This looks like the phone picture. Put the computer picture here. ${best}`;
+  const wide = ratio > shape.width / shape.height;
+  if (shape.cut) return `This picture is too ${wide ? "wide" : "tall"} for this place, so its ${wide ? "left and right sides" : "top and bottom"} will be cut. ${best}`;
+  return `This picture is too ${wide ? "wide" : "tall"} for this place. It shows whole, with empty space ${wide ? "above and below it" : "on its left and right"}. ${best}`;
+};
 export const imageDetails = (width?: number, height?: number, bytes?: string) => [width && height ? `${width} × ${height}` : "", bytes ?? ""].filter(Boolean).join(" · ");
 
 // ---------------------------------------------------------------- M5: Adjust = a new copy for one image area

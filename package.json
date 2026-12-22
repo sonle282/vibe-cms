@@ -1,6 +1,6 @@
 {
   "name": "@sonle282/vibe-cms",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "description": "Vibe CMS — an Astro integration that adds a content editor (/admin) to a site, driven by one cms.config.ts.",
   "license": "UNLICENSED",
   "private": false,
@@ -104,7 +104,7 @@
     "hast-util-from-html": "^2.0.3",
     "hast-util-sanitize": "^5.0.2",
     "hast-util-to-html": "^9.0.5",
-    "hast-util-to-mdast": "^10.1.2",
+    "hast-util-to-mdast": ">=10.1.2 <10.1.4",
     "jsonc-parser": "^3.3.1",
     "mdast-util-find-and-replace": ">=3.0.2 <3.0.4",
     "mdast-util-from-markdown": "^2.1.0",
