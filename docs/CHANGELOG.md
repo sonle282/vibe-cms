@@ -3,6 +3,14 @@
 Semver: patch = fixes; minor = new features, no change to a site's config or data; major = a new `configVersion` or a
 migration that is not automatic. Each entry says what a site has to do.
 
+## 0.35.1 — 2026-12-22 (the phone preview shows the phone image)
+
+**Fix.** Site action: none (update the package). In the preview, an image field with a phone version
+(`f.image({ mobile: "mobileImage" })` or `mobile: true`) put the **desktop** image into every `<source>` of its
+`<picture>`, so **Mobile** showed the desktop picture cropped, and a changed phone image never showed (Mr Spa, homepage
+banners, 22/12). Now a `<source media=…>` gets the phone image, the `<img>` the desktop one, and editing the phone image
+redraws it; with only a phone image the `<img>` shows it.
+
 ## 0.35.0 — 2026-11-07 (Media: select several images and delete them)
 
 **M11 Select (WordPress's Media Library › Bulk select).** Site action: none. Media has a **Select** button: click
